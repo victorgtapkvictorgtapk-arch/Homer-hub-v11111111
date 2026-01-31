@@ -1,0 +1,232 @@
+--[[
+    VCR Homer - Roblox Mobile Script
+    Developed for Delta Executor (Android)
+    Credits: "By: usuari0scriapt" | "TKK: usuari0scriapt3r"
+]]
+
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- Services
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Variables for Toggles
+local _G = {
+    Noclip = false,
+    InfJump = false,
+    KillAll = false,
+    ESP = false,
+    WalkSpeed = 16
+}
+
+-- Floating Button Setup
+local ScreenGui = Instance.new("ScreenGui")
+local ToggleButton = Instance.new("TextButton")
+
+ScreenGui.Name = "VCR_Homer_Toggle"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+ToggleButton.Name = "ToggleButton"
+ToggleButton.Parent = ScreenGui
+ToggleButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+ToggleButton.Position = UDim2.new(0.05, 0, 0.15, 0)
+ToggleButton.Size = UDim2.new(0, 50, 0, 50)
+ToggleButton.Text = "VCR"
+ToggleButton.TextColor3 = Color3.fromRGB(0, 255, 255) -- Neon Cyan
+ToggleButton.TextSize = 14.0
+
+-- Add UIStroke for the "Glow/Neon" look
+local Stroke = Instance.new("UIStroke")
+Stroke.Thickness = 2
+Stroke.Color = Color3.fromRGB(0, 255, 255)
+Stroke.Parent = ToggleButton
+
+-- Make button draggable for mobile
+local dragging, dragInput, dragStart, startPos
+ToggleButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = ToggleButton.Position
+    end
+end)
+
+ToggleButton.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        ToggleButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Main Window
+local Window = Rayfield:CreateWindow({
+   Name = "VCR Homer",
+   LoadingTitle = "By: usuari0scriapt",
+   LoadingSubtitle = "TKK: usuari0scriapt3r",
+   ConfigurationSaving = {
+      Enabled = true,
+      FolderName = "VCRHomerConfig",
+      FileName = "VCR_Homer"
+   },
+   Discord = {
+      Enabled = false
+   },
+   KeySystem = false
+})
+
+-- Toggling the Menu
+ToggleButton.MouseButton1Click:Connect(function()
+    local currentVisibility = Window.Enabled
+    Window:SetEnabled(not currentVisibility)
+end)
+
+-- Tab 1: Main
+local MainTab = Window:CreateTab("Main", 4483362458)
+
+MainTab:CreateButton({
+   Name = "Wallhop",
+   Callback = function()
+       loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-You-vs-home-wallhop-93874"))()
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "Noclip",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.Noclip = Value
+      RunService.Stepped:Connect(function()
+          if _G.Noclip and LocalPlayer.Character then
+              for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+                  if part:IsA("BasePart") then
+                      part.CanCollide = false
+                  end
+              end
+          end
+      end)
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "Infinite Jump",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.InfJump = Value
+   end,
+})
+
+-- Inf Jump Connection
+UserInputService.JumpRequest:Connect(function()
+    if _G.InfJump then
+        LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
+    end
+end)
+
+MainTab:CreateSlider({
+   Name = "WalkSpeed",
+   Range = {16, 250},
+   Increment = 1,
+   Suffix = "Speed",
+   CurrentValue = 16,
+   Flag = "WS_Slider",
+   Callback = function(Value)
+      _G.WalkSpeed = Value
+      if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+          LocalPlayer.Character.Humanoid.WalkSpeed = Value
+      end
+   end,
+})
+
+-- Loop to maintain speed
+RunService.Heartbeat:Connect(function()
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.WalkSpeed = _G.WalkSpeed
+    end
+end)
+
+-- Tab 2: Combat/Visual
+local CombatTab = Window:CreateTab("Combat/Visual", 4483362458)
+
+CombatTab:CreateToggle({
+   Name = "Kill All (Homer Mode)",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.KillAll = Value
+      task.spawn(function()
+          while _G.KillAll do
+              for _, p in pairs(Players:GetPlayers()) do
+                  if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                      -- Safe Zone Check (Magnitude from 0,0,0 - common Spawn area)
+                      -- Adjust Vector3 for specific game lobby coordinates if needed
+                      local spawnPos = Vector3.new(0, 0, 0) 
+                      local distFromLobby = (p.Character.HumanoidRootPart.Position - spawnPos).Magnitude
+                      
+                      if distFromLobby > 50 then -- Only TP if they are 50m away from spawn
+                          LocalPlayer.Character.HumanoidRootPart.CFrame = p.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, 3)
+                          task.wait(math.random(0.1, 0.3)) -- Anti-Kick Delay
+                      end
+                  end
+                  if not _G.KillAll then break end
+              end
+              task.wait(0.5)
+          end
+      end)
+   end,
+})
+
+CombatTab:CreateToggle({
+   Name = "Player ESP",
+   CurrentValue = false,
+   Callback = function(Value)
+      _G.ESP = Value
+      -- Simple and optimized Highlight ESP for Mobile
+      if _G.ESP then
+          for _, p in pairs(Players:GetPlayers()) do
+              if p ~= LocalPlayer then
+                  task.spawn(function()
+                      local highlight = Instance.new("Highlight")
+                      highlight.Name = "VCRESP"
+                      highlight.FillColor = Color3.fromRGB(255, 255, 0) -- Yellow
+                      highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+                      highlight.Parent = p.Character
+                      
+                      -- Simple distance display in NameTag logic could be added here
+                  end)
+              end
+          end
+      else
+          for _, p in pairs(Players:GetPlayers()) do
+              if p.Character and p.Character:FindFirstChild("VCRESP") then
+                  p.Character.VCRESP:Destroy()
+              end
+          end
+      end
+   end,
+})
+
+-- Credits Label
+CombatTab:CreateSection("Credits")
+CombatTab:CreateLabel("By: usuari0scriapt")
+CombatTab:CreateLabel("TKK: usuari0scriapt3r")
+
+Rayfield:Notify({
+   Title = "VCR Homer Loaded",
+   Content = "Script Ready for Delta Executor",
+   Duration = 5,
+   Image = 4483362458,
+   Actions = {
+      Ignore = {
+         Name = "Okay!",
+         Callback = function() print("User acknowledged") end
+      },
+   },
+})
